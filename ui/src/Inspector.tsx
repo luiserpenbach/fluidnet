@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Comp, Model, Sim } from './model';
 import { FLUIDS } from './engine';
 import { Symbol } from './symbols';
+import { ArrangeBar, type Action } from './Shell';
 
 function valueToText(v: any): string {
   if (v === null || v === undefined) return '';
@@ -146,8 +147,7 @@ export function Inspector(props: {
   check: any;
   onParam: (id: string, key: string, v: any) => void;
   onRename: (id: string, newId: string) => void;
-  onFlip: (id: string) => void;
-  onDelete: (id: string) => void;
+  onAction: (id: string, a: Action) => void;
   onModel: (patch: Partial<Model>) => void;
   onSim: (patch: Partial<Sim>) => void;
 }) {
@@ -175,14 +175,7 @@ export function Inspector(props: {
           </div>
         </div>
         <p className="insp-help">{spec.help}</p>
-        <div className="insp-actions">
-          <button className="btn-ghost" onClick={() => props.onFlip(selected.id)}>
-            Flip
-          </button>
-          <button className="btn-ghost danger" onClick={() => props.onDelete(selected.id)}>
-            Delete
-          </button>
-        </div>
+        <ArrangeBar onAction={(a) => props.onAction(selected.id, a)} />
         <div className="section-label">Parameters</div>
         {spec.params.map((p: any) => (
           <ParamRow key={p.key} comp={selected} p={p} model={model} onChange={(k, v) => props.onParam(selected.id, k, v)} />
@@ -193,7 +186,6 @@ export function Inspector(props: {
   const s = model.simulation;
   return (
     <div className="inspector">
-      <div className="section-label">System</div>
       <div className="prow">
         <label htmlFor="m-desc">Description</label>
         <textarea
@@ -287,6 +279,10 @@ export function Inspector(props: {
         <li>Values accept units: <code>300 bar</code>, <code>20 degC</code>, <code>6 mm</code>, <code>50 L</code>.</li>
         <li>Use f(t) on a parameter for a time table, e.g. a valve opening.</li>
         <li>Ctrl+Enter runs the transient. Shift+Enter solves the steady state.</li>
+        <li>
+          Select parts and press <kbd>R</kbd> to rotate, <kbd>Shift+H</kbd> or <kbd>Shift+V</kbd> to mirror, <kbd>Ctrl+D</kbd> to duplicate. Press <kbd>?</kbd> for all shortcuts, or
+          right-click for a menu.
+        </li>
       </ul>
     </div>
   );

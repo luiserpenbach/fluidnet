@@ -1,6 +1,6 @@
 # Web user interface
 
-FNT-USR-HBK-005 · Rev A · Released · 2026-11-02 · Owner: Luis Erpenbach
+FNT-USR-HBK-005 · Rev B · Released · 2026-12-09 · Owner: Luis Erpenbach
 
 ## Purpose
 
@@ -13,7 +13,8 @@ same YAML model files as the command-line tool and the Python package.
 
 The source is in `ui/src/`: `App.tsx` (layout, schematic, file handling),
 `Inspector.tsx` (parameter editor), `Results.tsx` (charts, values, profiles),
-`CompNode.tsx` and `symbols.tsx` (component symbols and ports), `model.ts`
+`Shell.tsx` (sidebar, user menu, settings and help pages, context menu, shortcut list),
+`CompNode.tsx`, `symbols.tsx` and `geom.ts` (component symbols, ports, rotation and mirroring), `model.ts`
 (model format and YAML), `engine.ts` and `worker.ts` (engine in a web worker).
 
 ## Prerequisites
@@ -45,11 +46,20 @@ the browser).
 
 | Area | Content |
 |---|---|
-| Top bar | Model name (editable), Examples menu, New, Open, YAML, the model status, and the Steady state and Run transient buttons (Stop and a progress bar while running) |
-| Left: palette | Component types grouped by category (Boundaries, Volumes, Lines, Restrictions, Machines, Engine), generated from the catalog |
-| Centre: canvas | The schematic; lines are coloured by fluid, with a fluid legend in the corner |
-| Right: inspector | Parameters of the selected component, or the system and run settings when nothing is selected |
+| Left: sidebar (full height) | The fluidnet logo with a collapse button; the component palette, grouped by category (Boundaries, Volumes, Lines, Restrictions, Machines, Engine) and generated from the catalog; at the foot, the user button that opens the Settings and help menu. Collapsed, the sidebar is a rail of component symbols that can still be dragged or clicked |
+| Top bar | Model name (editable), Examples menu, New, Open, YAML, the model status, the Steady state and Run transient buttons (Stop and a progress bar while running), and the button that shows or hides the inspector |
+| Centre: canvas | The schematic under the "System Canvas" header, which counts components, connections and selected parts; lines are coloured by fluid, with a fluid legend in the corner |
+| Right: inspector | Parameters of the selected component, the selection list when several parts are selected, or the system and run settings when nothing is selected. Close it with the × in its header; drag its left edge to change its width (double-click the edge to reset) |
 | Bottom: results | Plots, values table and line profile; drag its top edge to resize; a status line with solve statistics and the warning count |
+
+The sidebar state, the inspector width and visibility, and the results height are kept in the browser
+and restored on the next visit; **Settings → Reset layout** restores the defaults.
+
+The user button at the foot of the sidebar opens a menu of pages, shown in one dialog with a
+navigation column: **Settings** (snap to grid, grid step, values on the schematic, fluid legend,
+minimap, run examples on open, reset layout, clear the saved model), **Documentation** (a short
+guide with a link to this handbook), **Keyboard shortcuts**, **Licence** (fluidnet's licence and the
+third-party components) and **About**. New pages are added to `PAGES` in `Shell.tsx`.
 
 The model is saved automatically in the browser's local storage after every
 change and restored when the page is opened again. On the first visit the
@@ -76,10 +86,43 @@ starting values for their required parameters (for example a pipe of 1 m length
 and 10 mm diameter, a valve of 8 mm diameter). New tanks and boundaries take
 the fluid already used in the model, or N2.
 
-Select a component by clicking it. **Delete** or **Backspace** removes the
-selected component with its connections; the inspector also has a Delete
-button. **Flip** in the inspector mirrors a two-port symbol so that `in` is on
-the right.
+Select a component by clicking it; Shift+click or Ctrl+click (Cmd+click) adds
+to the selection, and Shift+drag on the canvas selects everything in a box.
+**Delete** or **Backspace** removes the selection with its connections.
+
+### 2a. Edit and arrange
+
+| Action | Keyboard | Also in |
+|---|---|---|
+| Undo, redo | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Canvas context menu |
+| Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V | Context menu |
+| Duplicate | Ctrl+D | Context menu, inspector |
+| Rotate 90° clockwise, counter-clockwise | R, Shift+R | Context menu, inspector |
+| Mirror horizontally, vertically | Shift+H, Shift+V | Context menu, inspector |
+| Nudge by one or five grid steps | Arrow keys, Shift+arrow keys | – |
+| Select all, clear selection | Ctrl+A, Esc | Context menu |
+| Zoom to fit, zoom in, zoom out | Shift+1, +, − | Context menu, canvas controls |
+| Show or hide the sidebar, the inspector | Ctrl+B, Ctrl+Alt+B | Sidebar and top bar buttons |
+| Keyboard shortcuts | ? | User menu |
+
+On macOS Cmd replaces Ctrl and Option replaces Alt. Shortcuts are ignored while a
+text field has the focus, so typing a value never moves a symbol.
+
+Right-click a component or a selection for the edit and arrange commands, a
+connection to delete it, or the empty canvas for paste, select all, undo, redo
+and zoom to fit.
+
+A group of selected parts is rotated or mirrored about the centre of its
+bounding box, so its layout is kept; a single part turns in place. Ports turn
+with the symbol, so a valve rotated by 90° has `in` at the top. Copy and
+duplicate keep the connections between the copied parts and give the copies
+new ids (`valve` → `valve2`); a copied pump that refers to a copied shaft
+refers to the new shaft. Copied parts are placed at the mouse pointer when it
+is over the canvas, otherwise offset from the originals. The clipboard holds
+the parts as JSON text, so they can be pasted into another fluidnet tab.
+
+Undo keeps the last 200 changes of the session. Changes made within 0.4 s of
+each other (typing a name, moving several symbols) are undone together.
 
 ### 3. Connect ports
 
@@ -208,7 +251,8 @@ compile warnings.
 - **Open** reads a model file.
 
 The file written by the interface stores the symbol position of each component
-as `ui: {x, y}` (and `flip: true` if flipped); the solver ignores the `ui` key.
+as `ui: {x, y}`, with `flip: true` if mirrored and `rot: 90`, `180` or `270` if
+rotated clockwise (the mirror is applied before the rotation); the solver ignores the `ui` key.
 Models written by hand without `ui` are laid out on a grid when opened. Comments
 in a YAML file are not kept when it is applied or saved from the interface.
 
@@ -223,10 +267,12 @@ in a YAML file are not kept when it is applied or saved from the interface.
 | Run buttons disabled | The model has a compile error; read the model check in the inspector. |
 | A run takes long and the page shows "Solving…" | Large start transients take seconds natively and about twice as long in the browser ([performance](modelling-practice.md#7-performance)); use Stop to abort. |
 | The model from the last session is gone | Local storage was cleared or the page is opened from a different address (storage is per origin). Keep models as files. |
-| Keyboard shortcuts do nothing | Shift+Enter is ignored inside text areas; click on the canvas first. |
+| Keyboard shortcuts do nothing | Shortcuts are ignored while a text field or a dialog has the focus; click on the canvas first. |
+| Ctrl+B or Ctrl+D opens a browser function instead | A few browsers keep some shortcuts for themselves; use the sidebar button or the context menu. |
 
 ## Revision history
 
 | Rev | Date | Change |
 |---|---|---|
 | A | 2026-11-02 | First release |
+| B | 2026-12-09 | Full-height collapsible sidebar with user menu (settings, documentation, shortcuts, licence, about); closable, resizable inspector; System Canvas header; rotation, mirroring, multi-selection, clipboard, duplicate, undo and redo, context menus |

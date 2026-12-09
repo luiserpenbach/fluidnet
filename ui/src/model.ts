@@ -4,7 +4,8 @@ export interface Comp {
   id: string;
   type: string;
   params: Record<string, any>;
-  ui: { x: number; y: number; flip?: boolean };
+  /** Symbol placement: position of the node box, mirror (applied first) and clockwise rotation in degrees. */
+  ui: { x: number; y: number; flip?: boolean; rot?: number };
 }
 
 export interface Sim {
@@ -39,7 +40,7 @@ export function parseModel(text: string): Model {
       id: String(id ?? `c${i}`),
       type: String(type),
       params,
-      ui: { x: Number(ui?.x ?? 80 + 160 * (i % 5)), y: Number(ui?.y ?? 100 + 140 * Math.floor(i / 5)), flip: !!ui?.flip },
+      ui: { x: Number(ui?.x ?? 80 + 160 * (i % 5)), y: Number(ui?.y ?? 100 + 140 * Math.floor(i / 5)), flip: !!ui?.flip, rot: normRot(Number(ui?.rot ?? 0)) },
     };
   });
   const conns: [string, string][] = (raw.connections ?? []).map((c: any) =>
@@ -58,6 +59,7 @@ export function parseModel(text: string): Model {
 function compObj(c: Comp) {
   const ui: any = { x: Math.round(c.ui.x), y: Math.round(c.ui.y) };
   if (c.ui.flip) ui.flip = true;
+  if (normRot(c.ui.rot ?? 0)) ui.rot = normRot(c.ui.rot ?? 0);
   const params: any = {};
   for (const [k, v] of Object.entries(c.params)) if (v !== null && v !== undefined && v !== '') params[k] = v;
   return { id: c.id, type: c.type, ...params, ui };
@@ -90,6 +92,12 @@ export function toEngineJson(m: Model): string {
     connections: m.connections,
     simulation: sim,
   });
+}
+
+/** Rotation in quarter turns, normalised to 0, 90, 180 or 270. */
+export function normRot(r: number): number {
+  if (!isFinite(r)) return 0;
+  return (((Math.round(r / 90) * 90) % 360) + 360) % 360;
 }
 
 export function splitPort(ref: string): [string, string | null] {

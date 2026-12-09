@@ -1,11 +1,13 @@
 import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Symbol, SYMBOL_SIZE } from './symbols';
+import { Symbol } from './symbols';
+import { boxSize, placePort, symSize } from './geom';
 
 export interface CompNodeData {
   id: string;
   type: string;
   flip: boolean;
+  rot: number;
   nodeLike: boolean;
   overlay: string[];
   color: string;
@@ -13,40 +15,62 @@ export interface CompNodeData {
   [k: string]: unknown;
 }
 
-const hs: React.CSSProperties = { width: 7, height: 7 };
+const HS = 7;
 
 function CompNodeImpl({ data, selected }: { data: any; selected?: boolean }) {
-  const { id, type, flip, nodeLike, overlay, color, error } = data as CompNodeData;
-  const [w, h] = SYMBOL_SIZE[type] ?? [48, 32];
-  const L = flip ? Position.Right : Position.Left;
-  const R = flip ? Position.Left : Position.Right;
+  const { id, type, flip, rot, nodeLike, overlay, color, error } = data as CompNodeData;
+  const [w, h] = symSize(type);
+  const [W, H] = boxSize(type, rot);
   const handles: React.ReactNode[] = [];
-  const anchor = (id: string, pos: Position, style: React.CSSProperties = {}) => (
-    <Handle key={id} id={id} type="source" position={pos} isConnectable={false} className="anchor" style={{ ...hs, ...style }} />
-  );
+
+  // A port is defined on the unrotated symbol and placed on the rotated node box.
+  const port = (hid: string, u: number, v: number, side: Position, opts: { className?: string; title?: string; anchor?: boolean } = {}) => {
+    const p = placePort(type, flip, rot, u, v, side);
+    const style: React.CSSProperties = { width: HS, height: HS, left: p.x, top: p.y, right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' };
+    handles.push(
+      <Handle
+        key={hid}
+        id={hid}
+        type="source"
+        position={p.side}
+        isConnectable={!opts.anchor}
+        className={opts.anchor ? 'anchor' : opts.className ?? 'port'}
+        style={style}
+        title={opts.title}
+      />
+    );
+  };
+
   if (type === 'shaft') {
-    handles.push(anchor('mech', Position.Top));
+    port('mech', w / 2, 0, Position.Top, { anchor: true });
   } else if (type === 'combustion_chamber') {
-    handles.push(<Handle key="fuel" id="fuel" type="source" position={Position.Left} style={{ ...hs, top: h / 2 - 9 }} className="port" title="fuel" />);
-    handles.push(<Handle key="ox" id="ox" type="source" position={Position.Left} style={{ ...hs, top: h / 2 + 9 }} className="port" title="oxidizer" />);
-    handles.push(anchor('heat', Position.Top, { left: 30 }));
+    port('fuel', 0, h / 2 - 9, Position.Left, { title: 'fuel' });
+    port('ox', 0, h / 2 + 9, Position.Left, { title: 'oxidizer' });
+    port('heat', 30, 0, Position.Top, { anchor: true });
   } else if (nodeLike) {
-    const sides: [string, Position][] =
+    // volume ports stay on the geometric sides of the box, so edges can pick the side facing their neighbour
+    const sides: [string, number, number, Position][] =
       type === 'boundary'
-        ? [['p-l', Position.Left], ['p-r', Position.Right]]
-        : [['p-l', Position.Left], ['p-r', Position.Right], ['p-t', Position.Top], ['p-b', Position.Bottom]];
-    for (const [hid, pos] of sides) {
-      handles.push(<Handle key={hid} id={hid} type="source" position={pos} style={hs} className="port" />);
+        ? rot % 180
+          ? [['p-t', W / 2, 0, Position.Top], ['p-b', W / 2, H, Position.Bottom]]
+          : [['p-l', 0, H / 2, Position.Left], ['p-r', W, H / 2, Position.Right]]
+        : [['p-l', 0, H / 2, Position.Left], ['p-r', W, H / 2, Position.Right], ['p-t', W / 2, 0, Position.Top], ['p-b', W / 2, H, Position.Bottom]];
+    for (const [hid, x, y, pos] of sides) {
+      handles.push(
+        <Handle key={hid} id={hid} type="source" position={pos} className="port" style={{ width: HS, height: HS, left: x, top: y, right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' }} />
+      );
     }
   } else {
-    handles.push(<Handle key="in" id="in" type="source" position={L} style={hs} className="port port-in" />);
-    handles.push(<Handle key="out" id="out" type="source" position={R} style={hs} className="port port-out" />);
-    if (type === 'pump' || type === 'turbine') handles.push(anchor('mech', Position.Bottom));
-    if (type === 'pipe') handles.push(anchor('heat', Position.Top));
+    port('in', 0, h / 2, Position.Left, { className: 'port port-in', title: 'in' });
+    port('out', w, h / 2, Position.Right, { className: 'port port-out', title: 'out' });
+    if (type === 'pump' || type === 'turbine') port('mech', w / 2, h, Position.Bottom, { anchor: true });
+    if (type === 'pipe') port('heat', w / 2, 0, Position.Top, { anchor: true });
   }
+
+  const transform = [rot ? `rotate(${rot}deg)` : '', flip ? 'scaleX(-1)' : ''].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={`cnode${selected ? ' sel' : ''}${error ? ' err' : ''}`} style={{ color }}>
-      <div className="cnode-sym" style={{ width: w, height: h, transform: flip ? 'scaleX(-1)' : undefined }}>
+    <div className={`cnode${selected ? ' sel' : ''}${error ? ' err' : ''}`} style={{ color, width: W, height: H }}>
+      <div className="cnode-sym" style={{ width: w, height: h, left: (W - w) / 2, top: (H - h) / 2, transform }}>
         <Symbol type={type} />
       </div>
       {handles}
