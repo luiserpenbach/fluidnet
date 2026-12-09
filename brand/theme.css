@@ -1,0 +1,53 @@
+/* fluidnet theme v0.3: colours sampled from Luis's reference screenshot (flat graphite UI).
+   Same fonts and mark as v0.2. Drop-in for ui/src/styles.css variables.
+   Fonts: https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap */
+:root {
+  --bg: #191919;          /* one flat ground: app, sidebar, inspector */
+  --side: #191919;
+  --surface: #1F1F1F;     /* cards */
+  --sunken: #252525;      /* inputs, prompt-style fields */
+  --active: #2A2A2A;      /* selected nav item, active tab */
+  --line: #262626;        /* panel dividers */
+  --line-strong: #333333; /* card and button outlines */
+  --ink: #D4D4D4;         /* primary text, never pure white */
+  --ink-soft: #8C8C8C;    /* nav items, descriptions */
+  --muted: #8C8C8C;
+  --faint: #575757;       /* section labels (low contrast, as in the reference) */
+  --placeholder: #757575;
+  --grid: #262626;
+  --dot: #222222;
+  --sel: #91CCF1;
+  --sel-wash: rgba(145, 204, 241, 0.12);
+  --good: #3FB66F; --warn: #E0A040; --bad: #F0605B;
+  --warn-wash: rgba(224, 160, 64, 0.10); --bad-wash: rgba(240, 96, 91, 0.10);
+  --heat: #D9711C;
+  --brand: #FF5A1F;
+  --sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --display: 'Archivo', 'Geist', sans-serif;
+  --r-field: 8px; --r-nav: 10px; --r-card: 12px; --r-pill: 999px;
+  color-scheme: dark;
+}
+.brand-word { font-family: var(--display); font-stretch: 125%; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+.section-label { font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.nav-item { border-radius: var(--r-nav); color: var(--ink-soft); padding: 8px 10px; }
+.nav-item.on { background: var(--active); color: var(--ink); }
+.card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-card); }
+.field { background: var(--sunken); border: 1px solid var(--line-strong); border-radius: var(--r-field); }
+.btn-outline { background: none; color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 6px 16px; }
+.btn-run { background: var(--brand); color: #111111; border: 1px solid var(--brand); border-radius: var(--r-pill); padding: 6px 16px; font-weight: 600; }
+
+/* Accent experiment: spectrum-ring primary button (thermal spectrum, chosen 2026-12-09; rotating + halo).
+   Markup: <span class="btn-spectrum"><button>Run transient</button></span> */
+@property --fn-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.btn-spectrum { --fn-spectrum: #2BB8F0, #BFE9FF, #FFE3A3, #FFC21F, #FF5A1F, #E0245E, #8B5CF6, #2BB8F0;
+  position: relative; display: inline-flex; border-radius: 999px; padding: 1.5px;
+  background: conic-gradient(from var(--fn-angle), var(--fn-spectrum)); animation: fn-spin 4s linear infinite; }
+.btn-spectrum::before { content: ''; position: absolute; inset: -8px; border-radius: inherit; z-index: -1;
+  background: inherit; filter: blur(14px); opacity: 0.5; }
+.btn-spectrum > button { font: inherit; font-weight: 600; color: var(--ink); background: var(--bg); border: 0; border-radius: inherit; padding: 8px 18px; cursor: pointer; }
+.btn-spectrum.busy, .btn-spectrum:has(button:disabled) { animation: none; filter: grayscale(1); opacity: 0.6; }
+.btn-spectrum.rainbow { --fn-spectrum: #FF5A1F, #FFC21F, #3FD87A, #2BB8F0, #8B5CF6, #FF3D8B, #FF5A1F; }
+.btn-spectrum.flare { --fn-spectrum: #FF5A1F, #FF3D8B, #8B5CF6, #FF3D8B, #FF5A1F; }
+@keyframes fn-spin { to { --fn-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .btn-spectrum { animation: none; } }

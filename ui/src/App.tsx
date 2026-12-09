@@ -502,8 +502,11 @@ function Editor() {
     <div className="app" style={{ ['--res-h' as any]: `${resH}px` }}>
       <header className="app-top">
         <div className="brand">
-          <span className="brand-mark" />
-          fluidnet
+          <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <path fill="currentColor" d="M2 4H62V11L27 25L2 13ZM2 60H62V53L27 39L2 51Z" />
+            <path fill="var(--brand)" d="M8 29H49L58 32L49 35H8Z" />
+          </svg>
+          <span className="brand-word">fluidnet</span>
         </div>
         <input id="model-name" className="name-input" value={model.name} onChange={(e) => setModel({ ...model, name: e.target.value })} aria-label="System name" />
         <select
@@ -566,9 +569,11 @@ function Editor() {
             <button className="btn-secondary" disabled={!catalog || !!check?.error} onClick={() => run('steady')} title="Shift+Enter">
               Steady state
             </button>
-            <button className="btn-primary" disabled={!catalog || !!check?.error} onClick={() => run('transient')} title="Ctrl+Enter">
-              Run transient
-            </button>
+            <span className="btn-spectrum">
+              <button disabled={!catalog || !!check?.error} onClick={() => run('transient')} title="Ctrl+Enter">
+                Run transient
+              </button>
+            </span>
           </>
         )}
       </header>
@@ -597,6 +602,7 @@ function Editor() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          colorMode="dark"
           onPaneClick={() => setSelectedId(null)}
           connectionMode={ConnectionMode.Loose}
           fitView

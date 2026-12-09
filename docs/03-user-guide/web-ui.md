@@ -33,7 +33,7 @@ The source is in `ui/src/`: `App.tsx` (layout, schematic, file handling),
 
 The artifact script is `ui/scripts/make-artifact.mjs`; it reads `ui/dist` and
 `ui/public`, so run `npm run wasm` and `npm run build` first. Both the site and
-the artifact load the IBM Plex fonts from Google Fonts; without network access
+the artifact load the Geist, Geist Mono and Archivo fonts from Google Fonts; without network access
 the browser falls back to its default fonts and everything else works.
 
 On start the page fetches `fluidnet.wasm`, starts it in a web worker and reads

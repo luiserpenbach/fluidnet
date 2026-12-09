@@ -3,7 +3,8 @@ import uPlot from 'uplot';
 import { displayUnit, fmt } from './model';
 import type { RunResult } from './engine';
 
-export const SERIES_COLORS = ['#2563c9', '#d9433f', '#0f9488', '#d9711c', '#7c4dcc', '#4b5563', '#c0397a', '#3f8f3f', '#a16207', '#0e7aa6'];
+// Tuned for the dark graphite ground (all at least 4.5:1 on #191919).
+export const SERIES_COLORS = ['#60a5fa', '#f87171', '#2dd4bf', '#fb923c', '#a78bfa', '#a3a3a3', '#f472b6', '#4ade80', '#eab308', '#38bdf8'];
 
 export class ResultSet {
   meta: any;
@@ -83,7 +84,7 @@ function Chart({ rs, names, height, onProbe, probe }: { rs: ResultSet; names: st
     const css = getComputedStyle(document.documentElement);
     const grid = css.getPropertyValue('--grid').trim() || '#eee';
     const axisText = css.getPropertyValue('--muted').trim() || '#666';
-    const font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    const font = '11px "Geist Mono", ui-monospace, monospace';
     const opts: uPlot.Options = {
       width: el.current.clientWidth || 600,
       height,
@@ -310,7 +311,7 @@ function Profile({ rs, k }: { rs: ResultSet; k: number }) {
     const css = getComputedStyle(document.documentElement);
     const grid = css.getPropertyValue('--grid').trim();
     const axisText = css.getPropertyValue('--muted').trim();
-    const font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    const font = '11px "Geist Mono", ui-monospace, monospace';
     const u = new uPlot(
       {
         width: el.current.clientWidth || 600,
