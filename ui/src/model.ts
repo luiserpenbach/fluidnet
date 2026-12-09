@@ -172,12 +172,12 @@ export function fmt(v: number, digits = 4): string {
 }
 
 export const FLUID_COLORS: Record<string, string> = {
-  O2: '#2563c9',
-  H2: '#0f9488',
-  CH4: '#d9711c',
-  N2: '#6b7280',
-  He: '#8b5cf6',
-  H2O: '#0e7aa6',
-  N2O: '#c0397a',
-  C2H5OH: '#a16207',
+  O2: '#60a5fa',
+  H2: '#2dd4bf',
+  CH4: '#fb923c',
+  N2: '#a3a3a3',
+  He: '#a78bfa',
+  H2O: '#38bdf8',
+  N2O: '#f472b6',
+  C2H5OH: '#eab308',
 };
