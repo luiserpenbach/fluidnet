@@ -969,10 +969,6 @@ function Editor() {
         </ReactFlow>
         <div className="canvas-head">
           <h1>System Canvas</h1>
-          <span>
-            {model.components.length} components · {model.connections.length} connections
-            {sel.length > 1 ? ` · ${sel.length} selected` : ''}
-          </span>
         </div>
         {engineErr && <div className="banner bad">The simulation engine could not start: {engineErr}</div>}
         {settings.showLegend && (

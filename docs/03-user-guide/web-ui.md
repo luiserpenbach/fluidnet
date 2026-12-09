@@ -49,7 +49,7 @@ the browser).
 |---|---|
 | Left: sidebar (full height) | The fluidnet logo with a collapse button; the component palette, grouped by category (Boundaries, Volumes, Lines, Restrictions, Machines, Engine) and generated from the catalog; at the foot, the user button that opens the Settings and help menu. Collapsed, the sidebar is a rail of component symbols that can still be dragged or clicked |
 | Top bar | Model name (editable), Examples menu, New, Open, YAML, the model status, the Steady state and Run transient buttons (Stop and a progress bar while running), and the button that shows or hides the inspector |
-| Centre: canvas | The schematic under the "System Canvas" header, which counts components, connections and selected parts; lines are coloured by fluid, with a fluid legend in the corner |
+| Centre: canvas | The schematic under the "System Canvas" header; lines are coloured by fluid, with a fluid legend in the corner |
 | Right: inspector | Parameters of the selected component, the selection list when several parts are selected, or the system and run settings when nothing is selected. Close it with the × in its header; drag its left edge to change its width (double-click the edge to reset) |
 | Bottom: results | Plots, values table and line profile; drag its top edge to resize; a status line with solve statistics and the warning count |
 
