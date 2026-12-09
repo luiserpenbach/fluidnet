@@ -1,6 +1,6 @@
 # Web user interface
 
-FNT-USR-HBK-005 · Rev B · Released · 2026-12-09 · Owner: Luis Erpenbach
+FNT-USR-HBK-005 · Rev C · Released · 2026-12-09 · Owner: Luis Erpenbach
 
 ## Purpose
 
@@ -14,7 +14,8 @@ same YAML model files as the command-line tool and the Python package.
 The source is in `ui/src/`: `App.tsx` (layout, schematic, file handling),
 `Inspector.tsx` (parameter editor), `Results.tsx` (charts, values, profiles),
 `Shell.tsx` (sidebar, user menu, settings and help pages, context menu, shortcut list),
-`CompNode.tsx`, `symbols.tsx` and `geom.ts` (component symbols, ports, rotation and mirroring), `model.ts`
+`CompNode.tsx`, `symbols.tsx` and `geom.ts` (component symbols, ports, rotation and mirroring),
+`router.ts` and `Routing.tsx` (connection routing, alignment snapping), `model.ts`
 (model format and YAML), `engine.ts` and `worker.ts` (engine in a web worker).
 
 ## Prerequisites
@@ -112,6 +113,12 @@ Right-click a component or a selection for the edit and arrange commands, a
 connection to delete it, or the empty canvas for paste, select all, undo, redo
 and zoom to fit.
 
+While a symbol (or a group) is dragged, it snaps to alignment with the other
+symbols: their centres and fluid ports first, their box edges otherwise. An
+orange dashed guide shows the line it snapped to. Lining up ports this way
+gives straight lines without jogs. Hold Alt while dragging to place freely;
+**Settings → Alignment guides** turns snapping off.
+
 A group of selected parts is rotated or mirrored about the centre of its
 bounding box, so its layout is kept; a single part turns in place. Ports turn
 with the symbol, so a valve rotated by 90° has `in` at the top. Copy and
@@ -126,7 +133,23 @@ each other (typing a name, moving several symbols) are undone together.
 
 ### 3. Connect ports
 
-Drag from one port to another. Two-port components have `in` on the left and
+Drag from one port to another. Ports are magnetic: releasing within about 28
+screen pixels of a port (at any zoom) attaches the line to it. While drawing,
+the preview is dashed and follows the pointer; once it has snapped to a port it
+turns solid blue, the port is ringed, and the preview shows the route the line
+will take.
+
+Lines are routed automatically: each leaves its port straight out, runs in
+horizontal and vertical segments around the other symbols with a clearance of
+12 px, prefers few bends, and enters the far port straight in. Routes are
+recomputed live while symbols are dragged. Value labels under the symbols are
+not treated as obstacles. **Settings → Route connections around symbols**
+switches back to plain right-angle lines.
+
+To re-attach a line, select it and drag either end (the dots at its ends) to
+another port. The end snaps the same way; dropped away from any port, it
+springs back and the connection is unchanged. Re-attaching is undone with
+Ctrl+Z like any other change. Two-port components have `in` on the left and
 `out` on the right (after a flip, the reverse); tanks and junctions have a port
 on each side and boundaries on the left and right, all of which are the same
 fluid port `p`. A combustion chamber has two ports on its left side, `fuel`
@@ -276,3 +299,4 @@ in a YAML file are not kept when it is applied or saved from the interface.
 |---|---|---|
 | A | 2026-11-02 | First release |
 | B | 2026-12-09 | Full-height collapsible sidebar with user menu (settings, documentation, shortcuts, licence, about); closable, resizable inspector; System Canvas header; rotation, mirroring, multi-selection, clipboard, duplicate, undo and redo, context menus |
+| C | 2026-12-09 | Connection routing around symbols, magnetic ports, routed preview while drawing, re-attaching line ends, alignment snapping with guides |

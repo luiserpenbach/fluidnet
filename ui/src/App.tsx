@@ -7,6 +7,7 @@ import {
   MiniMap,
   applyNodeChanges,
   useReactFlow,
+  useStore,
   ConnectionMode,
   type Node,
   type Edge,
@@ -21,6 +22,7 @@ import { Inspector } from './Inspector';
 import { Results, ResultSet, defaultSelection } from './Results';
 import { Symbol, SYMBOL_SIZE } from './symbols';
 import { boxSize, center, groupCenter, mirrorComps, rotateComps } from './geom';
+import { RoutedEdge, RoutedConnectionLine, GuideLines, alignSnap, type Guides } from './Routing';
 import { ArrangeBar, ContextMenu, IconButton, KEYS, MenuItem, PagesDialog, Settings, Sidebar, loadJson, loadSettings, saveJson, saveSettings, type Action } from './Shell';
 
 import exLox from '../../examples/lox_feed_startup.yaml?raw';
@@ -52,6 +54,7 @@ const EXAMPLES: [string, string][] = [
 const NODE_LIKE = new Set(['tank', 'junction', 'boundary']);
 const STORE_KEY = 'fluidnet.model.v1';
 const nodeTypes = { comp: CompNode };
+const edgeTypes = { routed: RoutedEdge };
 
 const NEW_DEFAULTS: Record<string, Record<string, any>> = {
   tank: { volume: '10 L', P0: '10 bar', T0: '290 K' },
@@ -351,7 +354,8 @@ function Editor() {
         target: cb,
         sourceHandle: handleFor(ca, pa ?? 'p', cb),
         targetHandle: handleFor(cb, pb ?? 'p', ca),
-        type: 'smoothstep',
+        type: settings.autoRoute ? 'routed' : 'smoothstep',
+        reconnectable: true,
         selected: selEdges.includes(id),
         style: { stroke: FLUID_COLORS[fluid] ?? 'var(--ink-soft)', strokeWidth: 2 },
       } as Edge;
@@ -368,6 +372,7 @@ function Editor() {
           type: 'straight',
           selectable: false,
           deletable: false,
+          reconnectable: false,
           className: 'mech-link',
           style: { stroke: 'var(--ink-soft)', strokeWidth: 1.2, strokeDasharray: '5 4' },
         } as Edge);
@@ -382,13 +387,14 @@ function Editor() {
           type: 'smoothstep',
           selectable: false,
           deletable: false,
+          reconnectable: false,
           className: 'heat-link',
           style: { stroke: 'var(--heat)', strokeWidth: 1.2, strokeDasharray: '2 4' },
         } as Edge);
       }
     }
     return [...fluidEdges, ...links];
-  }, [model.connections, model.components, byId, fluids, selEdges]);
+  }, [model.connections, model.components, byId, fluids, selEdges, settings.autoRoute]);
 
   // ---- mutations
   const snap = (v: number) => (settings.snapToGrid ? Math.round(v / settings.gridSize) * settings.gridSize : Math.round(v));
@@ -408,20 +414,51 @@ function Editor() {
     setSelEdges([]);
   };
 
+  // alignment snapping reads the latest settings, zoom and Alt key through refs
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const altDown = useRef(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => (altDown.current = e.altKey);
+    const blur = () => (altDown.current = false);
+    window.addEventListener('keydown', k);
+    window.addEventListener('keyup', k);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', k);
+      window.removeEventListener('keyup', k);
+      window.removeEventListener('blur', blur);
+    };
+  }, []);
+  const [guides, setGuides] = useState<Guides>({});
+
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
+      const moves = changes.filter((ch): ch is Extract<NodeChange, { type: 'position' }> => ch.type === 'position' && !!ch.position);
+      if (moves.length) {
+        const comps = modelRef.current.components;
+        const byKey = new Map(comps.map((c) => [c.id, c]));
+        const movingIds = new Set(moves.map((m) => m.id));
+        const ending = moves.some((m) => !m.dragging);
+        if (settingsRef.current.alignSnap && !altDown.current) {
+          const moving = moves.filter((m) => byKey.has(m.id)).map((m) => ({ c: byKey.get(m.id)!, x: m.position!.x, y: m.position!.y }));
+          const tol = 7 / rf.getViewport().zoom;
+          const { dx, dy, guides: g } = alignSnap(moving, comps.filter((c) => !movingIds.has(c.id)), tol);
+          if (dx || dy) for (const m of moves) m.position = { x: m.position!.x + dx, y: m.position!.y + dy };
+          setGuides(ending ? {} : g);
+        } else setGuides({});
+        if (ending) {
+          const moved = new Map(moves.map((m) => [m.id, m.position!]));
+          mutate((m) => ({ ...m, components: m.components.map((c) => (moved.has(c.id) ? { ...c, ui: { ...c.ui, ...moved.get(c.id)! } } : c)) }));
+        }
+      } else if (changes.some((ch) => ch.type === 'position' && ch.dragging === false)) setGuides({});
       setNodes((ns) => applyNodeChanges(changes, ns));
-      const moved = new Map<string, { x: number; y: number }>();
       const on: string[] = [];
       const off: string[] = [];
-      for (const ch of changes) {
-        if (ch.type === 'position' && ch.dragging === false && ch.position) moved.set(ch.id, ch.position);
-        else if (ch.type === 'select') (ch.selected ? on : off).push(ch.id);
-      }
-      if (moved.size) mutate((m) => ({ ...m, components: m.components.map((c) => (moved.has(c.id) ? { ...c, ui: { ...c.ui, ...moved.get(c.id)! } } : c)) }));
+      for (const ch of changes) if (ch.type === 'select') (ch.selected ? on : off).push(ch.id);
       if (on.length || off.length) setSel((s) => [...s.filter((id) => !off.includes(id) && !on.includes(id)), ...on]);
     },
-    [mutate]
+    [mutate, rf]
   );
 
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
@@ -447,6 +484,28 @@ function Editor() {
         if (m.connections.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return m;
         return { ...m, connections: [...m.connections, [a, b]] };
       });
+    },
+    [mutate]
+  );
+
+  // ---- re-attach: drag either end of a selected connection to another port; dropped elsewhere it springs back
+  const [linking, setLinking] = useState(false);
+  const zoom = useStore((s) => s.transform[2]);
+  const onReconnect = useCallback(
+    (old: Edge, c: Connection) => {
+      if (!c.source || !c.target || c.source === c.target) return;
+      const comps = modelRef.current.components;
+      if ([c.source, c.target].some((id) => comps.find((x) => x.id === id)?.type === 'shaft')) return;
+      const ref = (id: string, h: string | null | undefined) => (NODE_LIKE.has(comps.find((x) => x.id === id)?.type ?? '') ? id : `${id}.${h}`);
+      const a = ref(c.source, c.sourceHandle);
+      const b = ref(c.target, c.targetHandle);
+      mutate((m) => {
+        const rest = m.connections.filter(([x, y]) => `e:${x}~${y}` !== old.id);
+        if (rest.length === m.connections.length) return m;
+        if (rest.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return m;
+        return { ...m, connections: [...rest, [a, b]] };
+      });
+      setSelEdges([`e:${a}~${b}`]);
     },
     [mutate]
   );
@@ -844,7 +903,7 @@ function Editor() {
 
       <main
         ref={canvasRef}
-        className="canvas"
+        className={`canvas${linking ? ' linking' : ''}`}
         onMouseMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
         onMouseLeave={() => (pointer.current = null)}
         onDragOver={(e) => {
@@ -865,6 +924,15 @@ function Editor() {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
+          onConnectStart={() => setLinking(true)}
+          onConnectEnd={() => setLinking(false)}
+          onReconnect={onReconnect}
+          onReconnectStart={() => setLinking(true)}
+          onReconnectEnd={() => setLinking(false)}
+          edgeTypes={edgeTypes}
+          connectionLineComponent={RoutedConnectionLine}
+          connectionRadius={Math.max(24, 28 / zoom)}
+          reconnectRadius={12}
           colorMode="dark"
           onPaneClick={clearSel}
           onNodeContextMenu={(e, n) => {
@@ -896,6 +964,7 @@ function Editor() {
         >
           <Background gap={settings.gridSize * 2} size={1} color="var(--dot)" />
           <Controls showInteractive={false} />
+          <GuideLines guides={guides} />
           {settings.showMinimap && <MiniMap pannable zoomable bgColor="var(--surface)" maskColor="rgba(0,0,0,0.45)" nodeColor="#555" />}
         </ReactFlow>
         <div className="canvas-head">

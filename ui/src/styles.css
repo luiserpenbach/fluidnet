@@ -149,7 +149,17 @@ kbd { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); backgro
 .cnode.sel .cnode-label { color: var(--sel); font-weight: 500; }
 .cnode-overlay { position: absolute; top: calc(100% + 18px); left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; text-align: center; line-height: 1.35; pointer-events: none; font-variant-numeric: tabular-nums; }
 .port { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink-soft) !important; background: var(--surface) !important; opacity: 0.0; transition: opacity 0.1s; }
-.react-flow__node:hover .port, .react-flow__node.selected .port, .react-flow.connecting .port { opacity: 1; }
+.react-flow__node:hover .port, .react-flow__node.selected .port, .canvas.linking .port { opacity: 1; }
+.canvas.linking .port.connectingto { border-color: var(--sel) !important; background: var(--sel) !important; box-shadow: 0 0 0 4px var(--sel-wash), 0 0 0 1px var(--sel); }
+.conn-preview path { stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.conn-preview circle { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 1.5; }
+.conn-preview.snapped path { stroke: var(--sel); stroke-width: 2; stroke-dasharray: none; }
+.conn-preview.snapped circle { fill: var(--sel); stroke: var(--sel); }
+.guides { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 10; }
+.guides line { stroke: var(--brand); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
+.react-flow__edgeupdater { cursor: move; }
+.react-flow__edge.selected .react-flow__edgeupdater { fill: var(--sel); stroke: var(--bg); stroke-width: 1.5; }
+.react-flow__edge:not(.selected) .react-flow__edgeupdater { fill: transparent; }
 .anchor { opacity: 0 !important; pointer-events: none; border: none !important; background: transparent !important; }
 .react-flow__edge.mech-link, .react-flow__edge.heat-link { pointer-events: none; }
 .port-in { border-color: var(--ink-soft) !important; }

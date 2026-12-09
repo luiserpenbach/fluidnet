@@ -78,8 +78,10 @@ export interface Settings {
   showLegend: boolean;
   showMinimap: boolean;
   autoRun: boolean;
+  autoRoute: boolean;
+  alignSnap: boolean;
 }
-export const DEFAULT_SETTINGS: Settings = { snapToGrid: true, gridSize: 10, showOverlays: true, showLegend: true, showMinimap: false, autoRun: true };
+export const DEFAULT_SETTINGS: Settings = { snapToGrid: true, gridSize: 10, showOverlays: true, showLegend: true, showMinimap: false, autoRun: true, autoRoute: true, alignSnap: true };
 const SETTINGS_KEY = 'fluidnet.settings.v1';
 
 export function loadJson<T>(key: string, fallback: T): T {
@@ -158,6 +160,8 @@ export const SHORTCUTS: [string, [string, string][]][] = [
       ['Zoom', 'Scroll or pinch, or + and −'],
       ['Zoom to fit', KEYS.fit],
       ['Context menu', 'Right-click'],
+      ['Drag without alignment snapping', 'Alt+drag'],
+      ['Re-attach a line to another port', 'Drag either end of the line'],
     ],
   ],
   [
@@ -364,6 +368,8 @@ export function PagesDialog({
                     ))}
                   </select>
                 </label>
+                {toggle('alignSnap', 'Alignment guides', 'While dragging, symbols snap to the edges, centres and ports of nearby symbols. Hold Alt to drag freely.')}
+                {toggle('autoRoute', 'Route connections around symbols', 'Lines leave and enter ports straight and run around other symbols. Off: plain right-angle lines.')}
                 {toggle('showOverlays', 'Values on the schematic', 'Pressures, flows and temperatures next to each symbol after a run.')}
                 {toggle('showLegend', 'Fluid legend', 'Line colours by fluid, in the corner of the canvas.')}
                 {toggle('showMinimap', 'Minimap', 'Overview of the whole schematic in the lower right corner.')}
